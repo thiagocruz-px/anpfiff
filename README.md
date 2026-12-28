@@ -7,8 +7,8 @@ A page for daily German grammar practice, aimed at the Goethe-Zertifikat A1 and 
 - Sentences come from daily life, IT work and football.
 - Reviews are spaced over days; a sentence you miss comes back sooner.
 
-Status: the content format, its validator, the word lists and two of the 80 topics are in this
-repository. The learning logic and the page itself are being built.
+Status: the content format, its validator, the word lists, two of the 80 topics and the learning
+logic are in this repository. The page itself is being built.
 
 - Design: [`docs/superpowers/specs/2026-12-28-deutsch-grammar-design.md`](docs/superpowers/specs/2026-12-28-deutsch-grammar-design.md)
 - Research: [`docs/research/goethe-a1-a2-grammar-syllabus.md`](docs/research/goethe-a1-a2-grammar-syllabus.md)
@@ -31,6 +31,9 @@ How the content is organised:
   German word of the sentences.
 - `site/js/`: modules without DOM code that load the content, split a sentence into words and
   look up a meaning. The page and `tools/validate-content.mjs` use the same modules.
+- `site/js/` also has the learning logic: review boxes, sessions, exercises, answer checks and
+  saved progress. The page passes it the clock, the random source and the store, and
+  `tests/walkthrough.test.js` shows the modules together over the first days of a learner.
 
 A topic with no card and no sentences is "not written yet": the checks count it and pass, so
 packs can land one at a time. `node tools/validate-content.mjs --complete` fails until all 80

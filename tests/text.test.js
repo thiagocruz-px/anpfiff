@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fillGap, isNumber, parseGap, plainWords, tokenize } from '../site/js/text.js';
+import { chunks, fillGap, isNumber, parseGap, plainWords, tokenize } from '../site/js/text.js';
 
 const words = (de) => tokenize(de).map((t) => t.word);
 
@@ -8,6 +8,12 @@ test('a word is a chunk without its surrounding punctuation', () => {
   assert.deepEqual(words('„Hast du die E-Mail?“, fragt er – um 9.15 Uhr.'), ['Hast', 'du', 'die', 'E-Mail', 'fragt', 'er', '', 'um', '9.15', 'Uhr']);
   assert.deepEqual(tokenize('(USB-Stick),'), [{ lead: '(', word: 'USB-Stick', trail: '),', n: 1, gap: false }]);
   assert.deepEqual(tokenize('–'), [{ lead: '–', word: '', trail: '', n: 0, gap: false }]);
+});
+
+test('chunks reads any text, also one with braces that the learner typed', () => {
+  assert.deepEqual(chunks('Hallo, {du}!'), [{ lead: '', word: 'Hallo', trail: ',', from: 0, to: 5 }, { lead: '{', word: 'du', trail: '}!', from: 8, to: 10 }]);
+  assert.deepEqual(chunks(' , '), [{ lead: ',', word: '', trail: '', from: 2, to: 2 }]);
+  assert.deepEqual(chunks(''), []);
 });
 
 test('n counts a repeated word and ignores capital letters', () => {
