@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { findGloss, glossKey, parseGloss } from '../site/js/gloss.js';
+import { findGloss, glossKey, lexiconForm, parseGloss } from '../site/js/gloss.js';
 import { tokenize } from '../site/js/text.js';
 
 const pack = { Datei: 'file | die Datei, -en', morgen: 'pack tomorrow', der: { rel: 'who | relative pronoun' } };
@@ -32,6 +32,15 @@ test('in each lexicon the exact form comes before the lower-case form', () => {
   assert.equal(find('Und').meaning, 'and');
   assert.equal(find('Morgen').meaning, 'pack tomorrow', 'the pack lower-case entry is before the core exact entry');
   assert.equal(findGloss(token('Morgen'), {}, [{}, core]).meaning, 'morning');
+});
+
+test('lexiconForm gives the form under which the lexicons hold a word', () => {
+  assert.equal(lexiconForm('Und', [pack, core]), 'und', 'the first word of a sentence');
+  assert.equal(lexiconForm('Datei', [pack, core]), 'Datei');
+  assert.equal(lexiconForm('Morgen', [pack, core]), 'Morgen', 'a lexicon has the form as written');
+  assert.equal(lexiconForm('Morgen', [pack]), 'morgen');
+  assert.equal(lexiconForm('Laptop', [pack, core]), 'Laptop', 'no entry: as written');
+  assert.equal(lexiconForm('ToString', [pack, core]), 'ToString', 'toString is no entry');
 });
 
 test('a word with no entry is missing, also when Object.prototype has that name', () => {
