@@ -17,6 +17,17 @@ export function glossKey(token, g = {}) {
 }
 
 /**
+ * The form under which the lexicons hold a word: as written when a lexicon has that form, or
+ * else in lower case when a lexicon has that. So Heute at the start of a sentence is heute,
+ * and Datei stays Datei. A word that no lexicon has stays as written.
+ */
+export function lexiconForm(word, lexicons) {
+  const lower = word.toLowerCase();
+  const held = (form) => lexicons.some((lexicon) => Object.hasOwn(lexicon, form));
+  return !held(word) && held(lower) ? lower : word;
+}
+
+/**
  * The gloss of a token as { meaning, note }. The order is the sentence's `g`, then each of
  * `lexicons` (the pack's own, then core); in a lexicon the form as written comes before the
  * lower-case form. "#name" in `g` picks that named variant from the first entry that has it.
