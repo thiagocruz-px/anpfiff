@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { lexiconsFor, loadContent } from '../site/js/content.js';
+import { findSentence, lexiconsFor, loadContent } from '../site/js/content.js';
 
 const repo = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 const real = (file) => JSON.parse(repo(`site/content/${file}`));
@@ -24,6 +24,9 @@ test('loadContent joins topics, cards, sentences and lexicons', async () => {
   assert.deepEqual([y.card, y.items.length, y.written], [null, 1, true], 'a sentence without a card still counts as started');
   assert.deepEqual([z.card, z.items, z.written], [null, [], false], 'no card and no sentences: not written yet');
   assert.deepEqual(lexiconsFor(content, 'a1-1'), [{ Hund: 'dog' }, { und: 'and' }]);
+  assert.deepEqual(findSentence(content, 'a1-x.fb.01'), { item: { id: 'a1-x.fb.01', t: 'a1-x' }, topic: x });
+  assert.equal(findSentence(content, 'a1-y.it.01').topic, y);
+  for (const id of ['a1-z.it.01', 'toString', '']) assert.equal(findSentence(content, id), null, id);
 });
 
 test('topics.json holds the 80 topics of the design table, in order', () => {

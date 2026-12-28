@@ -27,6 +27,16 @@ export async function loadContent(readJson) {
   return { topics, core, lexicons };
 }
 
+const indexes = new WeakMap();
+
+/** The sentence with an id as { item, topic }, or null when the content has no such sentence. */
+export function findSentence(content, id) {
+  if (!indexes.has(content)) {
+    indexes.set(content, new Map(content.topics.flatMap((topic) => topic.items.map((item) => [item.id, { item, topic }]))));
+  }
+  return indexes.get(content).get(id) ?? null;
+}
+
 /** The lexicons to search for a sentence of a pack, in look-up order: the pack's own, then core. */
 export function lexiconsFor(content, pack) {
   return [content.lexicons[pack], content.core];

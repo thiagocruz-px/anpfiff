@@ -4,8 +4,11 @@
 const LEAD = /^[^\p{L}\p{N}]*/u;
 const TRAIL = /[^\p{L}\p{N}]*$/u;
 
-/** The space-separated chunks of a text as { lead, word, trail, from, to }; from and to are the place of the word. */
-function chunks(text) {
+/**
+ * The space-separated chunks of a text as { lead, word, trail, from, to }; from and to are the place of the word.
+ * Braces have no meaning here, so this also reads a text that the learner typed.
+ */
+export function chunks(text) {
   return [...text.matchAll(/\S+/g)].map((m) => {
     const lead = m[0].match(LEAD)[0];
     const word = m[0].slice(lead.length).replace(TRAIL, '');
