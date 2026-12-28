@@ -262,12 +262,16 @@ A **word-order sentence** tests the order of the words:
 `npm test` fails when:
 
 - a file does not match the shapes above, or an id is used twice;
-- a topic has no card, fewer than 18 sentences or fewer than 6 per context (a pack with no
-  sentences yet is skipped, so packs can land one at a time);
+- a topic that has a card or any sentence has no card, fewer than 18 sentences or fewer than 6
+  per context;
 - a word of a sentence has no gloss, or a multi-role form has no pick;
 - an option equals the answer, a wrong sentence equals the correct one, or two sentences have
   the same German text;
 - `why` or an option reason is outside its length limits.
+
+A topic with no card and no sentences is "not written yet". The validator counts such topics
+and prints the number, and fails on them only with `--complete`. The page lists them as
+"coming soon" and leaves them out of the learning path, so packs can land one at a time.
 
 ### Language rules for authors
 
