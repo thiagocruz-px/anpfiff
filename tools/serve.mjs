@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Serves site/ on this computer under /deutsch-grammar/, the path that GitHub Pages uses.
+// Serves site/ on this computer under /anpfiff/, the path that GitHub Pages uses.
 // Usage: node tools/serve.mjs [port]
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const BASE = '/deutsch-grammar/';
+const BASE = '/anpfiff/';
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
