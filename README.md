@@ -15,7 +15,7 @@ without phrases show as "coming soon".
 
 ## Develop
 
-Node 24 or later. There are no dependencies to install.
+Node 24.2 or later. There are no dependencies to install.
 
 ```bash
 npm test           # the unit tests (node --test), then the content checks
