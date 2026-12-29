@@ -7,8 +7,7 @@ Anpfiff ("kick-off") is a page for daily German grammar practice, aimed at the G
 - Sentences come from daily life, IT work and football.
 - Reviews are spaced over days; a sentence you miss comes back sooner.
 
-Status: the page works, and 12 of the 80 topics have phrases so far (30 sentences per topic). Topics
-without phrases show as "coming soon".
+Status: the page works, and all 80 topics have phrases: 2,400 sentences, 30 per topic.
 
 - Design: [`docs/superpowers/specs/2026-12-28-deutsch-grammar-design.md`](docs/superpowers/specs/2026-12-28-deutsch-grammar-design.md)
 - Research: [`docs/research/goethe-a1-a2-grammar-syllabus.md`](docs/research/goethe-a1-a2-grammar-syllabus.md)
