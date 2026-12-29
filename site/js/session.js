@@ -8,7 +8,7 @@ import { findSentence } from './content.js';
 import { addDays, daysBetween } from './days.js';
 import { shuffle } from './random.js';
 import { GAPS, review } from './schedule.js';
-import { streakOn } from './streak.js';
+import { markDay, streakOn } from './streak.js';
 
 /** The most due reviews in one session. With more due reviews than fit, no new topic starts. */
 export const REVIEW_CAP = 20;
@@ -192,4 +192,42 @@ export function summary(content, progress, session, today) {
     streak: streakOn(progress, today),
     daysToExam: left >= 0 ? left : null,
   };
+}
+
+/**
+ * The progress after a session has ended. A daily session or a "Practise more" round with at
+ * least one exercise is the finished session of the day (markDay). A round for one topic is
+ * not: the daily session is still offered after it.
+ */
+export function finishSession(progress, session, today) {
+  return session.kind !== 'topic' && session.done > 0 ? markDay(progress, today) : progress;
+}
+
+const FROM = ['review', 'new', 'fresh', 'early'];
+const isCount = (value, min, max = Infinity) => Number.isInteger(value) && value >= min && value <= max;
+
+/** A saved session of one of `kinds` with only the fields of a session, or null when the content does not have all its topics and sentences. */
+function restore(value, content, kinds) {
+  const isObject = (v) => v !== null && typeof v === 'object';
+  if (!isObject(value) || !kinds.includes(value.kind) || !Array.isArray(value.queue)) return null;
+  if (![value.done, value.first, value.right].every((n) => isCount(n, 0))) return null;
+  const queue = value.queue.map((entry) => {
+    if (!isObject(entry)) return null;
+    if (has(entry, 'card')) return content.topics.some((topic) => topic.id === entry.card && topic.card) ? { card: entry.card } : null;
+    if (typeof entry.id !== 'string' || !findSentence(content, entry.id) || !isCount(entry.box, 1, GAPS.length) || !FROM.includes(entry.from)) return null;
+    return { id: entry.id, box: entry.box, from: entry.from, ...(entry.repair === true ? { repair: true } : {}) };
+  });
+  return queue.includes(null) ? null : { kind: value.kind, queue, done: value.done, first: value.first, right: value.right };
+}
+
+/**
+ * The sessions to go on with after the page was closed, from the value that it saved with
+ * saveSessions: { day, daily, round }. daily is the daily session of `today`, also when it is
+ * finished, and round is a round for one topic or a "Practise more" round. A session is null
+ * when it was saved on another day, when it is not a session, or when it names a topic or a
+ * sentence that the content does not have.
+ */
+export function restoreSessions(saved, content, today) {
+  const kept = saved !== null && typeof saved === 'object' && saved.day === today ? saved : {};
+  return { day: today, daily: restore(kept.daily, content, ['daily']), round: restore(kept.round, content, ['topic', 'more']) };
 }

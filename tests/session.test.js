@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { addDays } from '../site/js/days.js';
 import { changeSettings, startProgress } from '../site/js/progress.js';
-import { buildMoreRound, buildSession, buildTopicRound, isKnown, nextEntry, record, sessionCount, summary, topicState } from '../site/js/session.js';
+import { buildMoreRound, buildSession, buildTopicRound, finishSession, isKnown, nextEntry, record, restoreSessions, sessionCount, summary, topicState } from '../site/js/session.js';
 import { markDay } from '../site/js/streak.js';
 import { content, ids, known, put, seeded } from './fixture.js';
 
@@ -248,4 +248,52 @@ test('topicState gives the state of a topic and its sentences per box', () => {
   assert.deepEqual(topicState(topic('a1-gap'), start, day), { state: 'new', seen: 0, due: 0, boxes: [0, 0, 0, 0, 0] });
   const progress = put(put(known(start, 'a1-gap', '2027-01-01', 2, later), gap.slice(6, 9), 5, later), [gap[0]], 1, day);
   assert.deepEqual(topicState(topic('a1-gap'), progress, day), { state: 'known', seen: 9, due: 1, boxes: [1, 5, 0, 0, 3] });
+});
+
+test('a finished daily session or "Practise more" round counts for the streak; a topic round or an empty session does not', () => {
+  const session = (kind, done) => ({ kind, queue: [], done, first: done, right: done });
+  for (const kind of ['daily', 'more']) assert.deepEqual(finishSession(start, session(kind, 3), day), markDay(start, day), kind);
+  assert.equal(finishSession(start, session('topic', 3), day), start, 'the daily session is still offered after a round for one topic');
+  assert.equal(finishSession(start, session('daily', 0), day), start, 'a day with nothing to practise is not a finished session');
+});
+
+test('saved sessions are restored on the same day, also in the middle and when finished', () => {
+  const run = runner(start, buildSession(content, start, { today: day }));
+  run.step();
+  run.step('wrong');
+  const round = buildTopicRound(content, run.progress, 'a1-order', { today: day, context: 'fb' });
+  const saved = JSON.parse(JSON.stringify({ day, daily: run.session, round }));
+  assert.deepEqual(restoreSessions(saved, content, day), { day, daily: run.session, round });
+  assert.equal(run.session.queue[4].repair, true, 'the failed sentence that comes back is kept');
+  const done = { kind: 'daily', queue: [], done: 7, first: 6, right: 5 };
+  assert.deepEqual(restoreSessions({ day, daily: done, round: null }, content, day), { day, daily: done, round: null });
+  assert.deepEqual(restoreSessions(saved, content, addDays(day, 1)), { day: addDays(day, 1), daily: null, round: null }, 'a session of another day is dropped');
+});
+
+test('a saved value that is not a session of this content is dropped', () => {
+  const none = { day, daily: null, round: null };
+  for (const saved of [null, undefined, 'text', 7, [], {}, { day }]) assert.deepEqual(restoreSessions(saved, content, day), none, JSON.stringify(saved));
+  const good = { kind: 'daily', queue: [{ card: 'a1-gap' }, { id: gap[0], box: 1, from: 'new' }], done: 0, first: 0, right: 0 };
+  const daily = (change) => restoreSessions({ day, daily: change(structuredClone(good)) }, content, day).daily;
+  assert.deepEqual(daily((s) => s), good);
+  assert.deepEqual(daily((s) => ({ ...s, queue: [{ ...s.queue[1], repair: true, more: '<b>' }], extra: 1 })), { ...good, queue: [{ id: gap[0], box: 1, from: 'new', repair: true }] }, 'only the fields of a session are kept');
+  const broken = [
+    (s) => ({ ...s, kind: 'topic' }),
+    (s) => ({ ...s, kind: 'other' }),
+    (s) => ({ ...s, queue: 'none' }),
+    (s) => ({ ...s, queue: [null] }),
+    (s) => ({ ...s, queue: [{ card: 'a1-soon' }] }),
+    (s) => ({ ...s, queue: [{ card: 'toString' }] }),
+    (s) => ({ ...s, queue: [{ id: 'a1-gap.daily.99', box: 1, from: 'new' }] }),
+    (s) => ({ ...s, queue: [{ id: 7, box: 1, from: 'new' }] }),
+    (s) => ({ ...s, queue: [{ id: gap[0], box: 6, from: 'new' }] }),
+    (s) => ({ ...s, queue: [{ id: gap[0], box: '1', from: 'new' }] }),
+    (s) => ({ ...s, queue: [{ id: gap[0], box: 1, from: 'later' }] }),
+    (s) => ({ ...s, done: -1 }),
+    (s) => ({ ...s, first: 1.5 }),
+    (s) => ({ ...s, right: '2' }),
+  ];
+  broken.forEach((change, n) => assert.equal(daily(change), null, `broken session ${n}`));
+  assert.equal(restoreSessions({ day, round: good }, content, day).round, null, 'a daily session is not a round');
+  assert.deepEqual(restoreSessions({ day, round: { ...good, kind: 'more' } }, content, day).round, { ...good, kind: 'more' });
 });
