@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { STORE_KEY, VERSION, changeSettings, exportProgress, importProgress, loadProgress, resetProgress, saveProgress, settingsProblem, startProgress } from '../site/js/progress.js';
+import { SESSION_KEY, STORE_KEY, VERSION, changeSettings, exportProgress, importProgress, loadProgress, loadSessions, resetProgress, saveProgress, saveSessions, settingsProblem, startProgress } from '../site/js/progress.js';
 import { memoryStore } from './fixture.js';
 
 /** A progress with something in every part. */
@@ -101,8 +101,22 @@ test('a stored value that cannot be used gives the starting value and the reason
 test('reset writes the starting value and returns it', () => {
   const store = memoryStore();
   saveProgress(store, used());
+  saveSessions(store, { day: '2027-01-05', daily: null, round: null });
   assert.deepEqual(resetProgress(store), startProgress());
   assert.deepEqual(loadProgress(store), { progress: startProgress(), error: null });
+  assert.equal(loadSessions(store), null, 'the open sessions go with the progress');
+});
+
+test('the open sessions are saved under their own key and are not part of the progress', () => {
+  const store = memoryStore();
+  assert.equal(loadSessions(store), null, 'an empty store has none');
+  const sessions = { day: '2027-01-05', daily: { kind: 'daily', queue: [{ card: 'a1-akkusativ' }], done: 0, first: 0, right: 0 }, round: null };
+  saveSessions(store, sessions);
+  assert.deepEqual(loadSessions(store), sessions);
+  assert.equal(store.getItem(SESSION_KEY), JSON.stringify(sessions));
+  assert.deepEqual(loadProgress(store), { progress: startProgress(), error: null });
+  store.setItem(SESSION_KEY, '{broken');
+  assert.equal(loadSessions(store), null, 'a text that is not JSON gives none');
 });
 
 test('changeSettings changes the named settings and refuses a value that is not allowed', () => {

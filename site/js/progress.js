@@ -4,6 +4,8 @@ import { isDay } from './days.js';
 
 export const VERSION = 1;
 export const STORE_KEY = 'deutsch-grammar.progress';
+/** The sessions that are open are kept under their own key: they are not part of an export. */
+export const SESSION_KEY = 'deutsch-grammar.session';
 export const CONTEXTS = ['daily', 'it', 'fb'];
 /** The smallest and the largest value of the two number settings. */
 export const LIMITS = { sessionSize: [6, 60], newTopicsPerDay: [0, 3] };
@@ -101,10 +103,28 @@ export function saveProgress(store, progress) {
   store.setItem(STORE_KEY, JSON.stringify(progress));
 }
 
-/** Reset: write the starting value to the store and return it. */
+/**
+ * Write the sessions that are open to the store, so that a closed page goes on where it was:
+ * { day, daily, round }, the value that restoreSessions of session.js reads. null removes them.
+ */
+export function saveSessions(store, sessions) {
+  store.setItem(SESSION_KEY, JSON.stringify(sessions));
+}
+
+/** The value that saveSessions wrote, or null when the store has none that can be read. restoreSessions checks it. */
+export function loadSessions(store) {
+  try {
+    return JSON.parse(store.getItem(SESSION_KEY) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
+/** Reset: write the starting value to the store, remove the open sessions and return the starting value. */
 export function resetProgress(store) {
   const progress = startProgress();
   saveProgress(store, progress);
+  saveSessions(store, null);
   return progress;
 }
 

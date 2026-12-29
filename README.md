@@ -1,14 +1,14 @@
-# Deutsch grammar
+# Anpfiff
 
-A page for daily German grammar practice, aimed at the Goethe-Zertifikat A1 and A2 exams.
+Anpfiff ("kick-off") is a page for daily German grammar practice, aimed at the Goethe-Zertifikat A1 and A2 exams: https://thiagocruz-px.github.io/deutsch-grammar/
 
 - Every exercise is followed by the correct sentence, its English translation and a short reason.
 - Every German word shows its English meaning on hover, tap or focus.
 - Sentences come from daily life, IT work and football.
 - Reviews are spaced over days; a sentence you miss comes back sooner.
 
-Status: the content format, its validator, the word lists, two of the 80 topics and the learning
-logic are in this repository. The page itself is being built.
+Status: the page works, and 11 of the 80 topics have phrases so far (30 sentences per topic). Topics
+without phrases show as "coming soon".
 
 - Design: [`docs/superpowers/specs/2026-12-28-deutsch-grammar-design.md`](docs/superpowers/specs/2026-12-28-deutsch-grammar-design.md)
 - Research: [`docs/research/goethe-a1-a2-grammar-syllabus.md`](docs/research/goethe-a1-a2-grammar-syllabus.md)
@@ -31,6 +31,8 @@ How the content is organised:
   German word of the sentences.
 - `site/js/`: modules without DOM code that load the content, split a sentence into words and
   look up a meaning. The page and `tools/validate-content.mjs` use the same modules.
+- `site/js/ui/` is the page itself: views, hover meanings and keyboard handling. It holds no
+  learning rule.
 - `site/js/` also has the learning logic: review boxes, sessions, exercises, answer checks and
   saved progress. The page passes it the clock, the random source and the store, and
   `tests/walkthrough.test.js` shows the modules together over the first days of a learner.

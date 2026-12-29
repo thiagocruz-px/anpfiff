@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { duplicateKeys, validateContent } from '../tools/validate-content.mjs';
@@ -139,17 +143,34 @@ test('a pick or a capitalised entry settles the two rules about capital letters'
 const cli = fileURLToPath(new URL('../tools/validate-content.mjs', import.meta.url));
 const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
 
-test('the tool passes on the real content and prints how many topics are not written yet', () => {
+test('the tool passes on the real content and prints how many topics are not written yet', async () => {
+  // The counts come from the check itself, so this test holds for any number of written topics.
+  const { written, notWritten } = await validateContent((file) => readFile(new URL(`../site/content/${file}`, import.meta.url), 'utf8'));
   const result = run();
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /78 topics are not written yet/);
+  assert.ok(result.stdout.includes(`${written} topics are written; ${notWritten} topics are not written yet.`), result.stdout);
   assert.equal(run(fileURLToPath(new URL('../site/content', import.meta.url))).status, 0, 'with the directory as argument');
 });
 
-test('the tool fails with --complete, on a directory without content and on an unknown option', () => {
-  const complete = run('--complete');
+/** The fixture as files in a new directory, for the command-line tool. The caller removes the directory. */
+function fixtureDir() {
+  const dir = mkdtempSync(path.join(tmpdir(), 'deutsch-content-'));
+  for (const [file, value] of Object.entries(fixture())) {
+    mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    writeFileSync(path.join(dir, file), JSON.stringify(value));
+  }
+  return dir;
+}
+
+test('the tool fails with --complete, on a directory without content and on an unknown option', (t) => {
+  const dir = fixtureDir();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const plain = run(dir);
+  assert.equal(plain.status, 0, plain.stderr);
+  assert.match(plain.stdout, /1 topics are written; 1 topics are not written yet\./);
+  const complete = run(dir, '--complete');
   assert.equal(complete.status, 1);
-  assert.match(complete.stderr, /a1-sein: not written yet/);
+  assert.match(complete.stderr, /a1-y: not written yet/);
   const missing = run(fileURLToPath(new URL('.', import.meta.url)));
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /topics\.json: cannot be read/);

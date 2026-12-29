@@ -48,11 +48,17 @@ test('core.json has 300 to 400 entries, one per line', () => {
   assert.equal(repo('site/content/lexicon/core.json').trim().split(/\r?\n/).length, entries + 2);
 });
 
-test('the two seed topics are written, the other 78 are not', async () => {
+test('the real content loads: a topic has a card and sentences of its own, or neither', async () => {
   const content = await loadContent(real);
-  const written = content.topics.filter((t) => t.written);
-  assert.deepEqual(written.map((t) => [t.id, t.pack, t.items.length]), [['a1-verbzweit', 'a1-1', 18], ['a1-akkusativ', 'a1-2', 18]]);
-  assert.ok(written[0].items.every((s) => s.bad && !s.opts), 'a1-verbzweit has word-order sentences');
-  assert.ok(written[1].items.every((s) => s.opts && !s.bad), 'a1-akkusativ has gap sentences');
+  assert.ok(content.topics.some((t) => t.written), 'at least one topic is written');
+  for (const t of content.topics) {
+    assert.equal(t.card !== null && t.items.length > 0, t.written, `${t.id}: a card and sentences, or neither`);
+    assert.ok(t.items.every((s) => s.t === t.id), `${t.id}: only its own sentences`);
+  }
+  const packs = [...new Set(content.topics.map((t) => t.pack))];
+  const sentences = content.topics.flatMap((t) => t.items);
+  assert.equal(sentences.length, packs.reduce((n, pack) => n + real(`packs/${pack}.json`).items.length, 0), 'every sentence of the pack files is in one topic');
+  assert.ok(sentences.some((s) => s.opts && !s.bad), 'there are gap sentences');
+  assert.ok(sentences.some((s) => s.bad && !s.opts), 'there are word-order sentences');
   assert.deepEqual(Object.keys(content.lexicons).sort(), ['a1-1', 'a1-2', 'a1-3', 'a1-4', 'a2-1', 'a2-2', 'a2x-1', 'a2x-2']);
 });

@@ -1,4 +1,5 @@
-// A walk through the first days of a learner, with the real content and all modules together.
+// A walk through the first days of a learner, with the 36 seed sentences of the real content
+// and all modules together.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -14,13 +15,29 @@ import { doneToday, markDay } from '../site/js/streak.js';
 import { parseGap, plainWords } from '../site/js/text.js';
 import { memoryStore, seeded } from './fixture.js';
 
-const content = await loadContent((file) => JSON.parse(readFileSync(new URL(`../site/content/${file}`, import.meta.url), 'utf8')));
+const order = (n) => `a1-verbzweit.${n}`;
+const article = (n) => `a1-akkusativ.${n}`;
+/** The places of a topic's first 18 sentences: its introduction set, then 4 more per context. */
+const intro = (prefix) => ['daily.01', 'daily.02', 'fb.01', 'fb.02', 'it.01', 'it.02'].map(prefix);
+const rest = (prefix) => ['daily', 'fb', 'it'].flatMap((c) => [3, 4, 5, 6].map((n) => prefix(`${c}.0${n}`)));
+
+/**
+ * The walk uses the two seed topics with their first 18 sentences each, picked by id. Every
+ * other sentence and rule card of the real content is left out, so those topics count as not
+ * written yet and the walk stays the same while the content grows.
+ */
+const seedTopics = ['a1-verbzweit', 'a1-akkusativ'];
+const seedIds = new Set([order, article].flatMap((prefix) => [...intro(prefix), ...rest(prefix)]));
+const content = await loadContent((file) => {
+  const json = JSON.parse(readFileSync(new URL(`../site/content/${file}`, import.meta.url), 'utf8'));
+  if (!file.startsWith('packs/')) return json;
+  const cards = Object.fromEntries(Object.entries(json.cards).filter(([id]) => seedTopics.includes(id)));
+  return { ...json, cards, items: json.items.filter((item) => seedIds.has(item.id)) };
+});
 const store = memoryStore();
 const random = seeded(2027);
 let now = new Date(2027, 0, 4, 19, 30);
 const clock = () => now;
-const order = (n) => `a1-verbzweit.${n}`;
-const article = (n) => `a1-akkusativ.${n}`;
 
 /** The correct answer to an exercise, as the learner gives it. */
 function rightInput(exercise) {
@@ -82,16 +99,15 @@ function practise(plan) {
 
 /** The lines of a log that came from one part of the session, as "id: type at step n", sorted. */
 const lines = (log, from) => log.filter((line) => line.from === from && !line.repair).map((line) => `${line.id}: ${line.type} at step ${line.step}`).sort();
-const intro = (prefix) => ['daily.01', 'daily.02', 'fb.01', 'fb.02', 'it.01', 'it.02'].map(prefix);
-const rest = (prefix) => ['daily', 'fb', 'it'].flatMap((c) => [3, 4, 5, 6].map((n) => prefix(`${c}.0${n}`)));
 
-test('day 1, day 2 and day 4 of a learner with the real content', () => {
+test('day 1, day 2 and day 4 of a learner with the seed sentences of the real content', () => {
+  assert.deepEqual(content.topics.filter((t) => t.written).map((t) => [t.id, t.items.length]), seedTopics.map((id) => [id, 18]), 'the walk has the 36 seed sentences and nothing else');
   saveProgress(store, changeSettings(startProgress(), { examDate: '2027-03-13' }));
 
-  // Day 1, a Monday: the first written topic is new. One answer is wrong and one is a guess.
+  // Day 1, a Monday: the first seed topic is new. One answer is wrong and one is a guess.
   const day1 = practise((n) => ['right', 'wrong', 'guess'][n] ?? 'right');
   assert.equal(day1.day, '2027-01-04');
-  assert.deepEqual(day1.log[0], { card: 'a1-verbzweit' }, 'topics 1 to 8 are not written yet');
+  assert.deepEqual(day1.log[0], { card: 'a1-verbzweit' }, 'the walk starts with the rule card of the first seed topic');
   assert.deepEqual(lines(day1.log, 'new'), intro(order).map((id) => `${id}: choose-sentence at step 1`));
   assert.deepEqual(day1.log.map((line) => line.id ?? 'card'), ['card', ...['daily.01', 'daily.02', 'it.01', 'it.02', 'fb.01', 'fb.02', 'daily.02'].map(order)]);
   assert.equal(day1.log.at(-1).repair, true, 'the failed sentence came back after four other exercises');
@@ -124,7 +140,7 @@ test('day 1, day 2 and day 4 of a learner with the real content', () => {
   const day4 = practise((n) => (n === 4 ? 'wrong' : 'right'));
   assert.equal(day4.day, '2027-01-07');
   assert.deepEqual(lines(day4.log, 'review'), ['daily.01', 'fb.01', 'fb.02', 'it.02'].map((n) => `${order(n)}: tiles at step 2`));
-  assert.deepEqual(day4.log.filter((line) => line.card), [], 'no written topic is left to start');
+  assert.deepEqual(day4.log.filter((line) => line.card), [], 'no seed topic is left to start');
   assert.deepEqual(lines(day4.log, 'fresh'), rest(article).map((id) => `${id}: type-form at step 2`));
   const failed = day4.log[4];
   assert.deepEqual([failed.id, failed.type, failed.retype], [article('daily.03'), 'type-form', 'einen'], 'the correct form is typed once after a wrong typed answer');
