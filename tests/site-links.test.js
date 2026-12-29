@@ -1,5 +1,5 @@
 // Every src, href, url() and import in site/ is a relative path to a file that exists:
-// the page is served under /deutsch-grammar/ and asks no other host for anything.
+// the page is served under /anpfiff/ and asks no other host for anything.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
