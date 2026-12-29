@@ -393,7 +393,9 @@ function showTopics() {
   const written = content.topics.filter((topic) => topic.written).length;
   const title = h('h1', { tabindex: '-1' }, 'Topics');
   show(title,
-    h('p', { class: 'lead' }, `${written} of ${content.topics.length} topics have phrases so far. The others are coming soon.`),
+    h('p', { class: 'lead' }, written === content.topics.length
+      ? `All ${written} topics have phrases.`
+      : `${written} of ${content.topics.length} topics have phrases so far. The others are coming soon.`),
     GROUPS.map(([group, name]) => {
       const list = content.topics.filter((topic) => topic.group === group);
       return h('section', {}, h('h2', {}, name), h('ol', { class: 'topics', start: content.topics.indexOf(list[0]) + 1 }, list.map(topicRow)));

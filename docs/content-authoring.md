@@ -47,7 +47,7 @@ or complete; anything between the two fails.
 
 - one rule card in `cards`, under the topic id;
 - at least 18 sentences in `items`, at least 6 for each context: `daily` (daily life), `it`
-  (IT work) and `fb` (football);
+  (IT work) and `fb` (football); the published packs hold 30 per topic, 10 per context;
 - its first 6 sentences in the file are the introduction set: exactly 2 per context, the
   clearest ones. The learner sees them with the rule card on the day the topic is new.
 

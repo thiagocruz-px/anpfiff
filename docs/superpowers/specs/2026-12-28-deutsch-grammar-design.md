@@ -27,8 +27,8 @@ structures and **recognise** the rest.
 - Every answer is followed at once by the correct sentence, its English translation and a short
   reason.
 - Every German word shows its English meaning and a short grammar note on hover, tap or focus.
-- All A1 and A2 grammar topics (80), each with 18 original sentences: 6 from daily life, 6 from
-  IT work and 6 from football.
+- All A1 and A2 grammar topics (80), each with 30 original sentences: 10 from daily life, 10 from
+  IT work and 10 from football (the validator asks for at least 18 and 6).
 - Works from GitHub Pages with no server. Progress stays in the browser and can be exported.
 
 **Non-goals:** accounts, a server, sync between devices, listening or speaking practice, B1
